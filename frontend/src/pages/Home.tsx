@@ -91,7 +91,7 @@ const HERO_PILLARS = [
   },
   {
     title: 'Grounded RAG Systems',
-    detail: 'FastAPI, Laravel, pgvector & deterministic citations',
+    detail: 'FastAPI, Express, pgvector & deterministic citations',
   },
   {
     title: 'End-to-End Delivery',
