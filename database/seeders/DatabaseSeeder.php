@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Chunk;
 use App\Models\Experience;
 use App\Models\Post;
 use App\Models\Project;
@@ -11,12 +12,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Chunk cleanup first: bulk deletes bypass model events, so stale
+        // chunks would otherwise survive a standalone re-seed.
+        Chunk::query()->delete();
         Project::query()->delete();
         Post::query()->delete();
         Experience::query()->delete();
 
         // =====================================================================
-        // 5. PROJECTS (Top 4 Featured + Alaala Collections demoted)
+        // 5. PROJECTS (Top 4 Featured + Alaala Collections & Green Campus Evolution demoted)
         // =====================================================================
 
         // Project 1: Plinth
@@ -101,7 +105,9 @@ class DatabaseSeeder extends Seeder
             'url' => 'https://github.com/jvecinadev/vouch',
             'github_url' => 'https://github.com/jvecinadev/vouch',
             'live_url' => null,
-            'images' => [],
+            'images' => [
+                'https://res.cloudinary.com/dn8e584nq/image/upload/v1794394708/Vouch_Secure_Code_Review_Poster.png',
+            ],
             'featured' => true,
             'body' => implode("\n\n", [
                 "What It Is: Vouch (GitHub: https://github.com/jvecinadev/vouch) is a local, privacy-first AI security reviewer for git diffs built in Python by John Francis Vecina.",
@@ -127,7 +133,9 @@ class DatabaseSeeder extends Seeder
             'url' => 'https://jvecinadev-rag.vercel.app/',
             'github_url' => 'https://github.com/jvecinadev/jvecina.dev',
             'live_url' => 'https://jvecinadev-rag.vercel.app/',
-            'images' => [],
+            'images' => [
+                'https://res.cloudinary.com/dn8e584nq/image/upload/v1796586337/Screenshot_2026-12-07_031455.png',
+            ],
             'featured' => true,
             'body' => implode("\n\n", [
                 "What It Is: jvecina.dev (live at https://jvecinadev-rag.vercel.app/, GitHub: https://github.com/jvecinadev/jvecina.dev) is John Francis Vecina's developer portfolio featuring a grounded RAG AI agent.",
@@ -135,7 +143,57 @@ class DatabaseSeeder extends Seeder
             ]),
         ]);
 
-        // Project 5: Alaala Collections (Demoted to non-featured / text mention)
+        // Project 5: Green Campus Evolution (non-featured open-source project)
+        Project::create([
+            'title' => 'Green Campus Evolution',
+            'slug' => 'green-campus-evolution',
+            'summary' => 'Open-source, gamified, photo-verified eco-tracking platform for schools where PostgreSQL PL/pgSQL triggers enforce points, ranks, garden stages, endorsement limits, and log immutability.',
+            'description' => "Green Campus Evolution is an open-source, school-agnostic gamified eco-tracking platform for schools. Learners submit photos of eco-activities; an optional AI pre-screen gives the reviewing officer an advisory confidence score; section officers approve or reject; verified logs award points, raise the learner's rank, and grow the section's shared virtual garden; classmates endorse verified work; and administrators generate monthly PDF certificates for top performers.\n\nBusiness rules — activity point values, learner ranks, garden stages, endorsement limits, audit append-only behavior, and log immutability — are enforced inside PostgreSQL 16 through PL/pgSQL triggers and functions rather than in application code, so they hold no matter which client talks to the database. Custom SQLSTATE codes (UE403, UE422, UE429) are mapped to RFC 7807 application/problem+json responses by the FastAPI API.",
+            'highlights' => [
+                'Rules live in the database: PL/pgSQL triggers set the point value per activity on insert (the client cannot supply it), force every new log to PENDING, award points and recompute learner rank plus section garden stage on verification, make verified/rejected logs immutable, and forbid log deletion.',
+                'Endorsement integrity enforced in PostgreSQL: active learner only, same section as the endorser, verified logs only, never one\'s own, and a configurable daily limit of 5 — with endorsements immutable once created and the audit log append-only.',
+                'Advisory-only AI pre-screening (stub / Google Gemini / Groq) that never approves or rejects a log; confidence bands (high ≥ 0.75, review ≥ 0.40) prioritize the human officer queue and transient provider failures degrade safely to "unavailable" with retries and backoff.',
+                'Photo hygiene and private storage: file-signature content-type validation, JPEG/PNG up to 5 MiB, EXIF stripping, downscaling, SHA-256 duplicate-photo detection, and short-lived signed URLs for retrieval.',
+                'Hardened auth: Argon2id password hashing, 15-minute access tokens, 7-day rotating refresh tokens in HttpOnly cookies, dual-mode cookie/Bearer auth, forced password change on first login, and 5-attempt lockout for 15 minutes.',
+                'Admin tooling without redeploys: configurable daily limits, backdating window, AI thresholds and certificate counts, atomic all-or-nothing bulk CSV user import, endorsement-pattern collusion report, CSV report export, immutable audit log, and monthly PDF certificates (single file or ZIP) via ReportLab.',
+                'Verified end to end against a real PostgreSQL 16 instance with pytest + HTTPX integration tests in rolled-back transactions, plus GitHub Actions CI covering backend, frontend, Docker smoke test, and dependency audits with Dependabot.',
+            ],
+            'tags' => [
+                'Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS 4', 'React Hook Form', 'Zod',
+                'Recharts', 'FastAPI', 'Python 3.11', 'SQLAlchemy 2', 'Pydantic v2', 'Alembic',
+                'PostgreSQL 16', 'PL/pgSQL Triggers', 'PyJWT', 'Argon2id', 'Pillow', 'ReportLab',
+                'Docker', 'Docker Compose', 'GitHub Actions', 'Dependabot', 'pytest', 'HTTPX',
+                'Gemini', 'Groq', 'RFC 7807', 'MIT License',
+            ],
+            'url' => 'https://github.com/jvecinadev/green-campus-evolution',
+            'github_url' => 'https://github.com/jvecinadev/green-campus-evolution',
+            'live_url' => null,
+            'images' => [
+                'https://res.cloudinary.com/dn8e584nq/image/upload/f_auto/q_auto/green-cover.png',
+            ],
+            'featured' => false,
+            'body' => implode("\n\n", [
+                "What It Is: Green Campus Evolution (GitHub: https://github.com/jvecinadev/green-campus-evolution) is an open-source, school-agnostic, gamified and photo-verified eco-tracking platform built by John Francis Vecina. It replaces paper environmental-program checklists with an auditable workflow: a learner logs an eco-activity with a photo, an optional AI pre-screen scores it for the reviewer, a section officer approves or rejects, verified logs award points and grow the section garden, classmates endorse good work, and administrators generate monthly PDF certificates for top performers.",
+
+                "Engineering Proof & Database-Enforced Rules: The distinguishing decision is that business rules live in PostgreSQL 16 as PL/pgSQL triggers and functions (database/schema.sql, with database/triggers.sql as a readable reference copy). Triggers compute the point value for each activity type on insert so a client can never supply it, force new logs to PENDING, resolve learner rank and section garden stage when a log is verified, block modification or deletion of finalized logs, validate endorsement scope and the daily cap, keep the audit log append-only, and auto-create notifications on rank change and garden-stage change. Core tables include users, section_gardens, officer_sections, eco_profiles, eco_logs, endorsements, notifications, certificates, audit_logs, refresh_tokens, and system_settings, with enums for user_role, activity_type, log_status, eco_rank_t, and garden_stage_t.",
+
+                "Gamification Rules: Activity points are Waste Segregation 5, Creative Recycling 10, Campus / Home Gardening 15, and Community Clean-Up 20. Learner ranks are Eco Seed (0+), Green Sprout (50+), and Forest Guardian (150+). Section garden stages are Barren Plot (0+), Seedling Bed (500+), Blooming Garden (1,500+), and Eco Sanctuary (3,000+). Endorsements are worth +1 point each, capped at 5 per learner per day, limited to verified logs in the endorser's own section and never one's own. Points only count after human verification, and dates are evaluated in the Asia/Manila time zone.",
+
+                "AI Pre-Screening: The pre-screen returns whether the photo looks eco-related, whether it matches the declared activity, a 0–1 confidence score, descriptive labels, and spam indicators. Providers are stub (deterministic, default), Google Gemini, Groq (OpenAI-compatible), and none. Confidence is bucketed into High / Medium / Low using admin-configurable thresholds, transient failures (timeouts, rate limits, 5xx) are retried with backoff, and the AI is strictly advisory — a human officer always makes the final decision. Photos sent to an external provider leave the deployment's infrastructure, so provider data terms must be reviewed before enabling one for real learner photos.",
+
+                "Security & Platform: Argon2id password hashing, 15-minute access tokens plus 7-day rotating refresh tokens in HttpOnly cookies (with a Bearer fallback for scripts and tools), forced password change on first login for provisioned accounts, 5-attempt account lockout for 15 minutes, strict CORS allow-list with credentials, private photo and certificate storage served only through short-lived signed URLs (900s default), EXIF stripping and downscaling, content-type validation by file signature, SHA-256 duplicate-photo detection, RFC 7807 problem+json errors, and /health plus /ready probes for orchestration.",
+
+                "Admin & Reporting: Role-based access control for LEARNER, OFFICER, and ADMIN. Administrators get a school-wide dashboard with section standings, user and section management, atomic bulk CSV user import (username, full_name, role, section_name, temporary_password; all rows succeed or none do), runtime system settings that need no redeploy (daily_submission_limit 10, daily_endorsement_limit 5, backdating_days 7, certificates_top_n 3, ai_prescreening_enabled, ai_bands), an endorsement-pattern report to surface possible collusion, CSV report export, an immutable audit log, and monthly certificates with ranking preview, PDF generation, and ZIP download.",
+
+                "Architecture & Stack: Frontend is Next.js 16 (App Router) with React 19, TypeScript, Tailwind CSS 4, React Hook Form, Zod, Recharts, Sonner, and Lucide across auth, learner, officer, admin, profile, help, about, and privacy routes. Backend is FastAPI with Uvicorn, SQLAlchemy 2, Pydantic v2, Alembic, PyJWT, Passlib Argon2id, Pillow, and ReportLab, with routers for auth, logs, verify, gamification, notifications, and admin, versioned under /api/v1. Infrastructure is Docker Compose (PostgreSQL 16 + API), GitHub Actions CI, and Dependabot; testing is pytest + HTTPX against a real PostgreSQL instance so the triggers are exercised end to end, with each test in a rolled-back transaction.",
+
+                "Running It Locally: Prerequisites are Docker with Docker Compose and Node.js 20.9+. Create apps/api/.env with JWT_SECRET_KEY (generate via openssl rand -hex 32) and AI_PROVIDER=stub, then run cd infrastructure && docker compose up -d --build — on first run PostgreSQL loads schema.sql (tables, functions, triggers) followed by seed.sql (sections and default settings). The API serves on http://localhost:8000 with Swagger UI at /docs, and PostgreSQL is exposed on host port 5434. Optional demo data (fictional, local development only) is loaded with docker exec -it green_campus_api python seed_demo.py, and the web app runs with cd apps/web && npm install && npm run dev on http://localhost:3000. The full REST reference is in docs/API_REFERENCE.md with an OpenAPI snapshot at docs/openapi.json, regenerated by apps/api/generate_docs.py. For a clean slate: docker compose down -v then bring the stack back up.",
+
+                "Open-Source Edition & Licensing: Released under the MIT License. The repository is the open-source edition — it contains no real student, staff, or organizational data, school names and policy text are placeholders adopters replace, and it is not an official product of or endorsed by any government agency or educational institution. The license covers source code only; logos, school names, and photographs added by adopters remain their owners' property. Anyone deploying it with real learner data is responsible for obtaining consents and meeting applicable privacy and child-protection requirements.",
+            ]),
+        ]);
+
+        // Project 6: Alaala Collections (Demoted to non-featured / text mention)
         Project::create([
             'title' => 'Alaala Collections',
             'slug' => 'alaala-collections',
@@ -191,10 +249,10 @@ class DatabaseSeeder extends Seeder
                 . "John Francis Vecina is an Information Technology student at Pamantasan ng Lungsod ng Valenzuela (PLV) focusing on Web Development and backend systems engineering. He is driven by building production-grade software end to end—from responsive React 19 + TypeScript interfaces to validation-first APIs, multi-tenant relational/NoSQL databases, and grounded AI/RAG pipelines that solve real operational problems.",
 
                 "Master Tech Stack Inventory:\n"
-                . "- Frontend & State: TypeScript, JavaScript, React 19, TanStack Query, Zustand, Tailwind CSS, Vite\n"
+                . "- Frontend & State: TypeScript, JavaScript, React 19, Next.js, TanStack Query, Zustand, Tailwind CSS, Vite\n"
                 . "- Backend & Validation: Node.js, Express 5, Python, FastAPI, Laravel, Zod, Pydantic, JWT, httpOnly Cookies, REST APIs\n"
-                . "- Data, ORM & Vectors: Prisma, PostgreSQL, pgvector, MySQL, MongoDB, Redis, SQL\n"
-                . "- AI, Testing & Workflow: Google Gemini, Claude, OpenAI, DeepSeek, Ollama, Gradio, Jest, Supertest, pytest, Bandit, Semgrep, tree-sitter, Docker, GitHub Actions, Postman, Thunder Client, Git, Linux, Vercel, Render, VS Code, Figma",
+                . "- Data, ORM & Vectors: Prisma, SQLAlchemy, PostgreSQL, PL/pgSQL, pgvector, MySQL, MongoDB, Redis, SQL\n"
+                . "- AI, Testing & Workflow: Google Gemini, Claude, OpenAI, DeepSeek, Ollama, Gradio, Jest, Supertest, pytest, HTTPX, Bandit, Semgrep, tree-sitter, Docker, Docker Compose, GitHub Actions, Postman, Thunder Client, Git, Linux, Vercel, Render, VS Code, Figma",
             ]),
         ]);
 
@@ -234,17 +292,26 @@ class DatabaseSeeder extends Seeder
         // ENGINEERING THEMES POST ("How I Build")
         // =====================================================================
         Post::create([
-            'title' => 'How I Build: Tenant Isolation, Per-Request RBAC, Validation-First APIs & Local AI Verification',
+            'title' => 'How I Build: Tenant Isolation, Per-Request RBAC, Validation-First APIs, DB-Enforced Rules & Local AI Verification',
             'slug' => 'how-i-build-engineering-principles',
-            'summary' => 'Architectural patterns across Plinth, Bantay PH, Vouch, and jvecina.dev: DB-level tenant isolation, transactional state machines, Zod/Pydantic validation, and grounded RAG.',
-            'tags' => ['Architecture', 'RBAC', 'Multi-Tenancy', 'Zod', 'Prisma', 'Jest', 'Supertest', 'RAG'],
+            'summary' => 'Architectural patterns across Plinth, Bantay PH, Vouch, Green Campus Evolution, and jvecina.dev: DB-level tenant isolation, transactional state machines, Zod/Pydantic validation, PL/pgSQL trigger-enforced business rules, and grounded RAG.',
+            'tags' => [
+                'Architecture', 'RBAC', 'Multi-Tenancy', 'Zod', 'Prisma', 'Jest', 'Supertest',
+                'PostgreSQL', 'PL/pgSQL Triggers', 'Next.js', 'RAG',
+            ],
             'url' => 'https://github.com/jvecinadev',
             'body' => implode("\n\n", [
                 "John Francis Vecina's engineering philosophy focuses on verifiable backend guarantees rather than happy-path demos:",
+
                 "1. Tenant Isolation & Per-Request RBAC: In Plinth, tenant isolation is enforced at the database query level alongside 4-tier RBAC on every mutating route. In Bantay PH, permissions are resolved from MySQL per request so role updates take effect immediately without stale JWT claims.",
+
                 "2. Validation-First APIs & Transactional State Machines: Inputs are validated at the boundary using Zod (Node/Express) or Pydantic (Python/FastAPI). Multi-step workflows like Bantay PH's civic report pipeline use transactional database state machines with complete audit trails to eliminate race conditions.",
-                "3. Automated Verification & Testing: Critical security and tenancy boundaries are backed by Jest + Supertest integration tests (Plinth) and pytest + automated patch verification loops (`apply → parse → confirm` in Vouch).",
-                "4. Grounded AI Systems: Both Vouch (local Ollama triage + SARIF static analysis) and jvecina.dev (PostgreSQL pgvector + Gemini embeddings RAG) treat LLMs as bounded components verified by deterministic checks, similarity thresholds, and explicit source citations.",
+
+                "3. Rules Pushed Down Into the Database: In Green Campus Evolution, the business rules themselves are enforced by PostgreSQL 16 PL/pgSQL triggers — point values are computed on insert and cannot be supplied by the client, new logs always start PENDING, verification awards points and recomputes learner rank and section garden stage, finalized logs become immutable and undeletable, endorsements are validated against section membership and a daily cap, and the audit log is append-only. Custom SQLSTATE codes (UE403, UE422, UE429) are translated into RFC 7807 problem+json responses by the API, so the guarantees hold no matter which client talks to the database.",
+
+                "4. Automated Verification & Testing: Critical security and tenancy boundaries are backed by Jest + Supertest integration tests (Plinth) and pytest + automated patch verification loops (`apply → parse → confirm` in Vouch). Green Campus Evolution runs pytest + HTTPX against a real PostgreSQL 16 instance inside rolled-back transactions so the triggers themselves are exercised end to end, with GitHub Actions CI covering backend, frontend build, Docker smoke tests, and dependency audits.",
+
+                "5. Grounded AI Systems: Both Vouch (local Ollama triage + SARIF static analysis) and jvecina.dev (PostgreSQL pgvector + Gemini embeddings RAG) treat LLMs as bounded components verified by deterministic checks, similarity thresholds, and explicit source citations. In Green Campus Evolution the AI pre-screen is advisory only — it produces a confidence score and labels for the reviewing officer but can never approve or reject a log, and provider failures degrade safely to unavailable so a human always decides.",
             ]),
         ]);
     }
